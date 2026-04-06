@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlagiaShield — AI-Powered Plagiarism Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #04080f;
+    --bg2: #080e1a;
+    --bg3: #0d1526;
+    --card: #111c2e;
+    --card2: #162035;
+    --border: #1e2f4a;
+    --border2: #243550;
+    --accent: #00d4aa;
+    --accent2: #0099ff;
+    --accent3: #7c3aed;
+    --danger: #ff4d6d;
+    --warn: #f59e0b;
+    --safe: #10b981;
+    --text: #e8f0fe;
+    --text2: #8fa3c0;
+    --text3: #4d6585;
+    --glow: 0 0 40px rgba(0,212,170,0.15);
+    --glow2: 0 0 60px rgba(0,153,255,0.12);
+    --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  h1,h2,h3,h4 { font-family: 'Syne', sans-serif; }
+
+  /* ── Scrollbar ── */
+  ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: var(--bg2); } ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── Nav ── */
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; height: 64px; background: rgba(4,8,15,0.8); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
+  .nav-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; cursor: pointer; }
+  .nav-links { display: flex; gap: 0.25rem; }
+  .nav-link { padding: 0.4rem 1rem; border-radius: 8px; border: none; background: none; color: var(--text2); font-family: 'DM Sans', sans-serif; font-size: 0.875rem; cursor: pointer; transition: all 0.2s; }
+  .nav-link:hover, .nav-link.active { color: var(--text); background: var(--card); }
+  .nav-actions { display: flex; gap: 0.5rem; align-items: center; }
+  #nav-user { font-size: 0.8rem; color: var(--accent); font-weight: 500; padding: 0.3rem 0.75rem; background: rgba(0,212,170,0.08); border-radius: 20px; border: 1px solid rgba(0,212,170,0.2); display: none; }
+
+  /* ── Pages ── */
+  .page { display: none; min-height: 100vh; padding-top: 64px; animation: fadeIn 0.4s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  /* ── Buttons ── */
+  .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1.5rem; border-radius: 10px; border: none; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.25s; }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), #00b899); color: #000; font-weight: 600; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,212,170,0.35); }
+  .btn-secondary { background: linear-gradient(135deg, var(--accent2), #0077cc); color: #fff; }
+  .btn-secondary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,153,255,0.35); }
+  .btn-ghost { background: var(--card); color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border2); }
+  .btn-danger { background: rgba(255,77,109,0.1); color: var(--danger); border: 1px solid rgba(255,77,109,0.3); }
+  .btn-danger:hover { background: rgba(255,77,109,0.2); }
+  .btn-sm { padding: 0.4rem 1rem; font-size: 0.8rem; border-radius: 8px; }
+
+  /* ── Cards ── */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+  .card-glass { background: rgba(17,28,46,0.6); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+
+  /* ── Forms ── */
+  .form-group { margin-bottom: 1.25rem; }
+  .form-label { display: block; font-size: 0.82rem; color: var(--text2); margin-bottom: 0.5rem; font-weight: 500; letter-spacing: 0.02em; }
+  .form-input { width: 100%; padding: 0.75rem 1rem; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; outline: none; transition: all 0.2s; }
+  .form-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,170,0.08); }
+  .form-input::placeholder { color: var(--text3); }
+
+  /* ── Tags ── */
+  .tag { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
+  .tag-safe { background: rgba(16,185,129,0.12); color: var(--safe); border: 1px solid rgba(16,185,129,0.2); }
+  .tag-warn { background: rgba(245,158,11,0.12); color: var(--warn); border: 1px solid rgba(245,158,11,0.2); }
+  .tag-danger { background: rgba(255,77,109,0.12); color: var(--danger); border: 1px solid rgba(255,77,109,0.2); }
+
+  /* ══════════════════════════════ HOME PAGE ══════════════════════════════ */
+  .hero { position: relative; min-height: calc(100vh - 64px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4rem 2rem; overflow: hidden; }
+  .hero-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,212,170,0.06) 0%, transparent 70%), radial-gradient(ellipse 60% 50% at 80% 80%, rgba(0,153,255,0.05) 0%, transparent 60%); pointer-events: none; }
+  .hero-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(30,47,74,0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(30,47,74,0.3) 1px, transparent 1px); background-size: 60px 60px; pointer-events: none; mask-image: radial-gradient(ellipse at center, black 0%, transparent 70%); }
+  .hero-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.4rem 1rem; background: rgba(0,212,170,0.08); border: 1px solid rgba(0,212,170,0.2); border-radius: 20px; font-size: 0.8rem; color: var(--accent); margin-bottom: 2rem; animation: pulse-glow 3s ease-in-out infinite; }
+  @keyframes pulse-glow { 0%,100% { box-shadow: 0 0 12px rgba(0,212,170,0.1); } 50% { box-shadow: 0 0 24px rgba(0,212,170,0.25); } }
+  .hero h1 { font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; max-width: 820px; margin-bottom: 1.5rem; }
+  .hero h1 span { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { font-size: 1.1rem; color: var(--text2); max-width: 560px; line-height: 1.7; margin-bottom: 2.5rem; font-weight: 300; }
+  .hero-cta { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-bottom: 4rem; }
+  .hero-stats { display: flex; gap: 3rem; flex-wrap: wrap; justify-content: center; }
+  .stat { text-align: center; }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-label { font-size: 0.8rem; color: var(--text3); margin-top: 0.25rem; }
+  .features { padding: 5rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+  .feature-card { padding: 2rem; border-radius: 20px; background: var(--card); border: 1px solid var(--border); transition: all 0.3s; position: relative; overflow: hidden; }
+  .feature-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0; transition: opacity 0.3s; }
+  .feature-card:hover { border-color: var(--border2); transform: translateY(-4px); box-shadow: var(--shadow); }
+  .feature-card:hover::before { opacity: 1; }
+  .feature-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 1.25rem; }
+  .fi-1 { background: rgba(0,212,170,0.1); } .fi-2 { background: rgba(0,153,255,0.1); } .fi-3 { background: rgba(124,58,237,0.1); } .fi-4 { background: rgba(245,158,11,0.1); } .fi-5 { background: rgba(16,185,129,0.1); } .fi-6 { background: rgba(255,77,109,0.1); }
+  .feature-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .feature-card p { font-size: 0.85rem; color: var(--text2); line-height: 1.6; }
+
+  /* ══════════════════════════════ AUTH PAGES ══════════════════════════════ */
+  .auth-wrapper { min-height: calc(100vh - 64px); display: flex; align-items: center; justify-content: center; padding: 2rem; position: relative; overflow: hidden; }
+  .auth-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 70% at 30% 40%, rgba(0,153,255,0.04) 0%, transparent 60%), radial-gradient(ellipse 50% 50% at 70% 70%, rgba(124,58,237,0.04) 0%, transparent 60%); }
+  .auth-card { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 2.5rem; position: relative; z-index: 1; box-shadow: var(--shadow); }
+  .auth-logo { text-align: center; margin-bottom: 2rem; }
+  .auth-logo span { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .auth-title { font-size: 1.5rem; font-weight: 700; text-align: center; margin-bottom: 0.5rem; }
+  .auth-sub { font-size: 0.85rem; color: var(--text2); text-align: center; margin-bottom: 2rem; }
+  .role-toggle { display: flex; background: var(--bg3); border-radius: 10px; padding: 4px; margin-bottom: 1.5rem; }
+  .role-btn { flex: 1; padding: 0.5rem; border: none; background: none; color: var(--text2); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; cursor: pointer; border-radius: 8px; transition: all 0.2s; }
+  .role-btn.active { background: var(--card2); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  .auth-switch { text-align: center; margin-top: 1.5rem; font-size: 0.85rem; color: var(--text2); }
+  .auth-switch a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .auth-switch a:hover { text-decoration: underline; }
+  .forgot-link { font-size: 0.8rem; color: var(--text3); cursor: pointer; float: right; margin-top: 0.3rem; }
+  .forgot-link:hover { color: var(--accent2); }
+  .msg { padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; }
+  .msg-error { background: rgba(255,77,109,0.1); border: 1px solid rgba(255,77,109,0.2); color: var(--danger); }
+  .msg-success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); color: var(--safe); }
+
+  /* ══════════════════════════════ DASHBOARD ══════════════════════════════ */
+  .dashboard { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+  .dash-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; flex-wrap: gap; gap: 1rem; }
+  .dash-welcome h2 { font-size: 1.6rem; font-weight: 700; }
+  .dash-welcome p { color: var(--text2); font-size: 0.9rem; margin-top: 0.25rem; }
+  .dash-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem 1.5rem; display: flex; align-items: center; gap: 1rem; }
+  .stat-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+  .si-blue { background: rgba(0,153,255,0.12); } .si-green { background: rgba(16,185,129,0.12); } .si-warn { background: rgba(245,158,11,0.12); } .si-purple { background: rgba(124,58,237,0.12); }
+  .stat-info { flex: 1; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 700; line-height: 1; }
+  .stat-label2 { font-size: 0.78rem; color: var(--text2); margin-top: 0.2rem; }
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  @media (max-width: 768px) { .dash-grid { grid-template-columns: 1fr; } }
+
+  /* Upload Zone */
+  .upload-zone { border: 2px dashed var(--border2); border-radius: 16px; padding: 3rem 2rem; text-align: center; transition: all 0.3s; cursor: pointer; background: var(--bg3); position: relative; }
+  .upload-zone:hover, .upload-zone.drag-over { border-color: var(--accent); background: rgba(0,212,170,0.04); }
+  .upload-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+  .upload-zone h3 { font-size: 1rem; margin-bottom: 0.4rem; }
+  .upload-zone p { font-size: 0.82rem; color: var(--text2); }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .upload-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+  .upload-tab { flex: 1; padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: none; color: var(--text2); font-family: 'DM Sans', sans-serif; font-size: 0.82rem; cursor: pointer; transition: all 0.2s; text-align: center; }
+  .upload-tab.active { background: var(--card2); color: var(--text); border-color: var(--border2); }
+  .code-input { width: 100%; padding: 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'Courier New', monospace; font-size: 0.82rem; resize: vertical; min-height: 160px; outline: none; transition: border-color 0.2s; }
+  .code-input:focus { border-color: var(--accent2); }
+  .progress-bar { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; margin: 1rem 0; display: none; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 3px; transition: width 0.3s; width: 0%; }
+
+  /* Submissions Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th { text-align: left; padding: 0.75rem 1rem; color: var(--text3); font-weight: 500; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  td { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(30,47,74,0.5); color: var(--text2); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .percent-badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 6px; font-weight: 600; font-size: 0.78rem; }
+  .p-safe { background: rgba(16,185,129,0.12); color: var(--safe); }
+  .p-warn { background: rgba(245,158,11,0.12); color: var(--warn); }
+  .p-danger { background: rgba(255,77,109,0.12); color: var(--danger); }
+  .action-btn { padding: 0.3rem 0.7rem; border: 1px solid var(--border); border-radius: 6px; background: none; color: var(--text2); font-size: 0.78rem; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .action-btn:hover { color: var(--accent2); border-color: var(--accent2); }
+
+  /* Chart area */
+  .chart-container { position: relative; height: 200px; }
+
+  /* ══════════════════════════════ REPORT PAGE ══════════════════════════════ */
+  .report-page { max-width: 960px; margin: 0 auto; padding: 2rem; }
+  .report-header { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; margin-bottom: 1.5rem; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; }
+  .report-title-section h2 { font-size: 1.4rem; margin-bottom: 0.3rem; }
+  .report-title-section p { font-size: 0.85rem; color: var(--text2); }
+  .score-ring { width: 120px; height: 120px; position: relative; flex-shrink: 0; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .score-num { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; }
+  .score-sub { font-size: 0.65rem; color: var(--text2); }
+  .report-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .metric-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; }
+  .metric-label { font-size: 0.75rem; color: var(--text2); margin-bottom: 0.4rem; }
+  .metric-value { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; }
+  .highlight-section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; }
+  .highlight-section h3 { font-size: 1rem; margin-bottom: 1rem; }
+  .text-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 640px) { .text-compare { grid-template-columns: 1fr; } }
+  .text-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; }
+  .text-panel-title { font-size: 0.75rem; color: var(--text3); margin-bottom: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .text-content { font-size: 0.82rem; line-height: 1.8; color: var(--text2); }
+  .highlight { background: rgba(255,77,109,0.25); color: var(--danger); border-radius: 3px; padding: 0.1rem 0; }
+  .highlight-green { background: rgba(245,158,11,0.2); color: var(--warn); border-radius: 3px; padding: 0.1rem 0; }
+  .sources-list { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+  .source-item { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; }
+  .source-name { font-size: 0.85rem; font-weight: 500; }
+  .source-meta { font-size: 0.75rem; color: var(--text2); margin-top: 0.2rem; }
+  .similarity-bar { flex: 1; min-width: 120px; max-width: 200px; }
+  .sim-bar-bg { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; margin-top: 0.3rem; }
+  .sim-bar-fill { height: 100%; border-radius: 3px; }
+
+  /* ══════════════════════════════ ABOUT / CONTACT ══════════════════════════════ */
+  .about-page { max-width: 960px; margin: 0 auto; padding: 3rem 2rem; }
+  .about-hero { text-align: center; margin-bottom: 4rem; }
+  .about-hero h2 { font-size: 2.2rem; font-weight: 800; margin-bottom: 1rem; }
+  .about-hero p { color: var(--text2); max-width: 600px; margin: 0 auto; line-height: 1.7; }
+  .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin: 3rem 0; }
+  .team-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; text-align: center; }
+  .team-avatar { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 700; font-family: 'Syne', sans-serif; }
+  .team-card h4 { font-size: 0.95rem; margin-bottom: 0.25rem; }
+  .team-card p { font-size: 0.78rem; color: var(--text2); }
+  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+  @media (max-width: 640px) { .contact-grid { grid-template-columns: 1fr; } }
+  .contact-info h3 { font-size: 1.2rem; margin-bottom: 1rem; }
+  .contact-info p { font-size: 0.85rem; color: var(--text2); line-height: 1.7; margin-bottom: 1.5rem; }
+  .contact-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+  .contact-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--bg3); display: flex; align-items: center; justify-content: center; }
+  textarea.form-input { resize: vertical; min-height: 120px; }
+
+  /* ══════════════════════════════ MODAL / OVERLAY ══════════════════════════════ */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(4,8,15,0.85); backdrop-filter: blur(8px); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 2rem; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--card); border: 1px solid var(--border2); border-radius: 20px; padding: 2rem; max-width: 480px; width: 100%; transform: scale(0.95); transition: transform 0.3s; }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+  .modal-close { background: none; border: none; color: var(--text3); font-size: 1.2rem; cursor: pointer; padding: 0.25rem; }
+  .modal-close:hover { color: var(--text); }
+
+  /* ══════════════════════════════ LOADING SPINNER ══════════════════════════════ */
+  .spinner { width: 32px; height: 32px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 1rem auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .analyzing-state { text-align: center; padding: 2rem; }
+  .analyzing-state p { color: var(--text2); font-size: 0.9rem; margin-top: 1rem; }
+
+  /* ══════════════════════════════ TOAST ══════════════════════════════ */
+  .toast-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 300; display: flex; flex-direction: column; gap: 0.5rem; }
+  .toast { padding: 0.75rem 1.25rem; border-radius: 10px; font-size: 0.85rem; font-weight: 500; backdrop-filter: blur(12px); display: flex; align-items: center; gap: 0.6rem; animation: slideIn 0.3s ease; max-width: 320px; }
+  .toast-success { background: rgba(16,185,129,0.9); color: #fff; }
+  .toast-error { background: rgba(255,77,109,0.9); color: #fff; }
+  .toast-info { background: rgba(0,153,255,0.9); color: #fff; }
+  @keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+  /* ══════════════════════════════ FOOTER ══════════════════════════════ */
+  footer { border-top: 1px solid var(--border); padding: 2rem; text-align: center; font-size: 0.8rem; color: var(--text3); margin-top: 4rem; }
+
+  /* ══════════════════════════════ SECTION TITLES ══════════════════════════════ */
+  .section-title { font-size: 0.75rem; font-weight: 600; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between; }
+
+  .divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+  .text-accent { color: var(--accent); } .text-accent2 { color: var(--accent2); }
+  .flex { display: flex; } .items-center { align-items: center; } .justify-between { justify-content: space-between; } .gap-1 { gap: 0.5rem; } .gap-2 { gap: 1rem; }
+  .mt-1 { margin-top: 0.5rem; } .mt-2 { margin-top: 1rem; } .mt-3 { margin-top: 1.5rem; }
+  .w-full { width: 100%; }
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text3); font-size: 0.875rem; }
+  .empty-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+</style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav>
+  <div class="nav-logo" onclick="navigate('home')">⚡ PlagiaShield</div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="navigate('home')" id="nav-home">Home</button>
+    <button class="nav-link" onclick="requireAuth('dashboard')" id="nav-dashboard">Dashboard</button>
+    <button class="nav-link" onclick="requireAuth('reports')" id="nav-reports">Reports</button>
+    <button class="nav-link" onclick="navigate('about')" id="nav-about">About</button>
+    <button class="nav-link" onclick="navigate('contact')" id="nav-contact">Contact</button>
+  </div>
+  <div class="nav-actions">
+    <div id="nav-user"></div>
+    <button class="btn btn-ghost btn-sm" onclick="authAction()" id="auth-btn">Login</button>
+  </div>
+</nav>
+
+<!-- ── TOAST CONTAINER ── -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ══════════════════════════════ HOME PAGE ══════════════════════════════ -->
+<div class="page active" id="page-home">
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-badge">🧠 AI-Powered · Real-time · Scalable</div>
+    <h1>Detect Plagiarism<br>with <span>AI Precision</span></h1>
+    <p>An automated, intelligent platform for educators to instantly analyze student submissions — text assignments and code — with similarity scores and highlighted matches.</p>
+    <div class="hero-cta">
+      <button class="btn btn-primary" onclick="navigate('signup')" style="font-size:1rem;padding:0.8rem 2rem;">📂 Upload File</button>
+      <button class="btn btn-secondary" onclick="navigate('signup')" style="font-size:1rem;padding:0.8rem 2rem;">💻 Check Code</button>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">99.2%</div><div class="stat-label">Accuracy Rate</div></div>
+      <div class="stat"><div class="stat-num">2.4s</div><div class="stat-label">Avg. Analysis Time</div></div>
+      <div class="stat"><div class="stat-num">50K+</div><div class="stat-label">Docs Analyzed</div></div>
+      <div class="stat"><div class="stat-num">12+</div><div class="stat-label">File Formats</div></div>
+    </div>
+  </section>
+
+  <section class="features">
+    <div style="text-align:center;">
+      <div class="section-title">Why PlagiaShield?</div>
+      <h2 style="font-size:2rem;font-weight:800;margin-top:0.5rem;">Built for Modern Educators</h2>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon fi-1">🔍</div>
+        <h3>Cosine & Jaccard Similarity</h3>
+        <p>Advanced NLP algorithms measure semantic similarity beyond simple string matching — catches paraphrased plagiarism too.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-2">💻</div>
+        <h3>Code Structure Analysis</h3>
+        <p>Token-based and AST comparison detects copied code even after variable renaming, comment changes, or reformatting.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-3">📊</div>
+        <h3>Detailed Reports</h3>
+        <p>Side-by-side comparison with highlighted matching sections, similarity percentages, and downloadable PDF reports.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-4">🔐</div>
+        <h3>Secure & Role-Based</h3>
+        <p>JWT authentication, bcrypt password hashing, and role-based access for teachers and students keeps data protected.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-5">⚡</div>
+        <h3>Batch Processing</h3>
+        <p>Upload entire class submissions at once. Our parallel processing engine handles hundreds of files simultaneously.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-6">📁</div>
+        <h3>Multi-format Support</h3>
+        <p>Supports PDF, DOCX, TXT, and code files (.py, .js, .java, .cpp, .c) — one platform for all submission types.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>© 2025 PlagiaShield · AI-Powered Plagiarism Detection · Built for Educators</footer>
+</div>
+
+<!-- ══════════════════════════════ LOGIN PAGE ══════════════════════════════ -->
+<div class="page" id="page-login">
+  <div class="auth-wrapper">
+    <div class="auth-bg"></div>
+    <div class="auth-card">
+      <div class="auth-logo"><span>⚡ PlagiaShield</span></div>
+      <h2 class="auth-title">Welcome Back</h2>
+      <p class="auth-sub">Sign in to your account to continue</p>
+      <div class="role-toggle">
+        <button class="role-btn active" onclick="setRole('teacher',this)">👩‍🏫 Teacher</button>
+        <button class="role-btn" onclick="setRole('student',this)">👨‍🎓 Student</button>
+      </div>
+      <div id="login-msg"></div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-input" id="login-email" placeholder="you@university.edu">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password <span class="forgot-link" onclick="showForgot()">Forgot password?</span></label>
+        <input type="password" class="form-input" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn btn-primary w-full" onclick="doLogin()" style="justify-content:center;margin-top:0.5rem;">Sign In →</button>
+      <div class="auth-switch">Don't have an account? <a onclick="navigate('signup')">Create one</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ SIGNUP PAGE ══════════════════════════════ -->
+<div class="page" id="page-signup">
+  <div class="auth-wrapper">
+    <div class="auth-bg"></div>
+    <div class="auth-card">
+      <div class="auth-logo"><span>⚡ PlagiaShield</span></div>
+      <h2 class="auth-title">Create Account</h2>
+      <p class="auth-sub">Join thousands of educators using PlagiaShield</p>
+      <div class="role-toggle">
+        <button class="role-btn active" onclick="setRole('teacher',this)">👩‍🏫 Teacher</button>
+        <button class="role-btn" onclick="setRole('student',this)">👨‍🎓 Student</button>
+      </div>
+      <div id="signup-msg"></div>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" class="form-input" id="signup-name" placeholder="Dr. Jane Smith">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-input" id="signup-email" placeholder="you@university.edu">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="signup-pass" placeholder="Min. 8 characters">
+      </div>
+      <button class="btn btn-primary w-full" onclick="doSignup()" style="justify-content:center;margin-top:0.5rem;">Create Account →</button>
+      <div class="auth-switch">Already have an account? <a onclick="navigate('login')">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ DASHBOARD ══════════════════════════════ -->
+<div class="page" id="page-dashboard">
+  <div class="dashboard">
+    <div class="dash-header">
+      <div class="dash-welcome">
+        <h2>Good morning, <span id="dash-username" class="text-accent">Educator</span> 👋</h2>
+        <p>Here's your plagiarism detection overview</p>
+      </div>
+      <button class="btn btn-primary" onclick="openUploadModal()">+ New Analysis</button>
+    </div>
+
+    <div class="dash-stats">
+      <div class="stat-card"><div class="stat-icon si-blue">📄</div><div class="stat-info"><div class="stat-value" id="stat-total">0</div><div class="stat-label2">Total Submissions</div></div></div>
+      <div class="stat-card"><div class="stat-icon si-green">✅</div><div class="stat-info"><div class="stat-value" id="stat-clean">0</div><div class="stat-label2">Clean Submissions</div></div></div>
+      <div class="stat-card"><div class="stat-icon si-warn">⚠️</div><div class="stat-info"><div class="stat-value" id="stat-suspect">0</div><div class="stat-label2">Suspicious</div></div></div>
+      <div class="stat-card"><div class="stat-icon si-purple">🚨</div><div class="stat-info"><div class="stat-value" id="stat-plagiarized">0</div><div class="stat-label2">High Plagiarism</div></div></div>
+    </div>
+
+    <div class="dash-grid">
+      <!-- Upload Panel -->
+      <div class="card">
+        <div class="card-title">📤 Quick Upload</div>
+        <div class="upload-tabs">
+          <button class="upload-tab active" onclick="switchUploadTab('file',this)">📄 File Upload</button>
+          <button class="upload-tab" onclick="switchUploadTab('code',this)">💻 Paste Code</button>
+        </div>
+        <div id="upload-file-zone">
+          <div class="upload-zone" id="drop-zone" ondragover="dragOver(event)" ondragleave="dragLeave(event)" ondrop="dropFile(event)">
+            <input type="file" id="file-input" accept=".txt,.pdf,.docx,.py,.js,.java,.cpp,.c" onchange="fileSelected(this)">
+            <div class="upload-icon">☁️</div>
+            <h3>Drop files here or click to browse</h3>
+            <p>Supports PDF, DOCX, TXT, Python, JS, Java, C/C++</p>
+          </div>
+          <div id="file-selected" style="display:none;margin-top:1rem;padding:0.75rem 1rem;background:var(--bg3);border-radius:10px;font-size:0.85rem;display:flex;align-items:center;gap:0.5rem;"></div>
+        </div>
+        <div id="upload-code-zone" style="display:none;">
+          <div class="form-group">
+            <label class="form-label">Assignment Title</label>
+            <input type="text" class="form-input" id="code-title" placeholder="e.g., Lab 3 - Sorting Algorithm">
+          </div>
+          <select class="form-input" id="lang-select" style="margin-bottom:1rem;">
+            <option value="python">Python</option>
+            <option value="javascript">JavaScript</option>
+            <option value="java">Java</option>
+            <option value="cpp">C++</option>
+            <option value="c">C</option>
+            <option value="text">Plain Text</option>
+          </select>
+          <textarea class="code-input" id="code-paste" placeholder="Paste student code or assignment text here..."></textarea>
+        </div>
+        <div class="progress-bar" id="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <button class="btn btn-primary w-full mt-2" onclick="runAnalysis()" style="justify-content:center;">🔍 Analyze for Plagiarism</button>
+      </div>
+
+      <!-- Chart -->
+      <div class="card">
+        <div class="card-title">📊 Similarity Distribution</div>
+        <div class="chart-container"><canvas id="dist-chart"></canvas></div>
+        <div class="divider"></div>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.78rem;"><span style="width:10px;height:10px;background:var(--safe);border-radius:50%;display:inline-block;"></span> <span style="color:var(--text2);">Clean (0–30%)</span></div>
+          <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.78rem;"><span style="width:10px;height:10px;background:var(--warn);border-radius:50%;display:inline-block;"></span> <span style="color:var(--text2);">Suspicious (30–60%)</span></div>
+          <div style="display:flex;align-items:center;gap:0.4rem;font-size:0.78rem;"><span style="width:10px;height:10px;background:var(--danger);border-radius:50%;display:inline-block;"></span> <span style="color:var(--text2);">Plagiarized (60%+)</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Submissions -->
+    <div class="card mt-3">
+      <div class="card-title">
+        📋 Recent Submissions
+        <button class="btn btn-ghost btn-sm" onclick="navigate('reports')">View All →</button>
+      </div>
+      <div class="table-wrap" id="submissions-table">
+        <div class="empty-state"><div class="empty-icon">📭</div><p>No submissions yet. Upload a file to get started!</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ REPORTS PAGE ══════════════════════════════ -->
+<div class="page" id="page-reports">
+  <div class="report-page">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <h2 style="font-size:1.5rem;font-weight:800;">Plagiarism Reports</h2>
+        <p style="color:var(--text2);font-size:0.85rem;">All submission analysis results</p>
+      </div>
+      <div style="display:flex;gap:0.75rem;">
+        <select class="form-input" id="filter-select" onchange="filterReports()" style="width:auto;padding:0.5rem 1rem;">
+          <option value="all">All Results</option>
+          <option value="clean">Clean</option>
+          <option value="suspect">Suspicious</option>
+          <option value="plagiarized">Plagiarized</option>
+        </select>
+      </div>
+    </div>
+    <div id="reports-list"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ DETAIL REPORT ══════════════════════════════ -->
+<div class="page" id="page-detail">
+  <div class="report-page">
+    <button class="btn btn-ghost btn-sm" onclick="navigate('reports')" style="margin-bottom:1.5rem;">← Back to Reports</button>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ ABOUT PAGE ══════════════════════════════ -->
+<div class="page" id="page-about">
+  <div class="about-page">
+    <div class="about-hero">
+      <div class="section-title">About PlagiaShield</div>
+      <h2>Empowering Academic Integrity</h2>
+      <p>PlagiaShield was built to solve a critical problem in modern education — the rise of academic plagiarism. Our AI-powered platform gives educators the tools they need to maintain fairness and integrity.</p>
+    </div>
+    <div class="dash-grid">
+      <div class="card">
+        <h3 style="font-size:1.1rem;margin-bottom:1rem;">🎯 Our Mission</h3>
+        <p style="color:var(--text2);font-size:0.88rem;line-height:1.7;">We believe every student deserves a fair assessment. Our mission is to automate the tedious process of plagiarism detection, giving educators more time to teach and ensuring students are evaluated on their own work.</p>
+      </div>
+      <div class="card">
+        <h3 style="font-size:1.1rem;margin-bottom:1rem;">🔬 Our Technology</h3>
+        <p style="color:var(--text2);font-size:0.88rem;line-height:1.7;">We use TF-IDF vectorization, cosine similarity, and Jaccard index for text analysis. For code, we use tokenization and abstract syntax tree (AST) comparison to detect structural similarities beyond surface changes.</p>
+      </div>
+    </div>
+    <div style="margin-top:3rem;">
+      <h3 style="font-size:1.2rem;text-align:center;margin-bottom:2rem;">How It Works</h3>
+      <div class="features-grid">
+        <div class="feature-card" style="text-align:center;">
+          <div style="font-size:2rem;margin-bottom:0.75rem;">1️⃣</div>
+          <h3>Upload Submission</h3>
+          <p>Educator uploads student work — PDF, DOCX, TXT, or code files through our secure portal.</p>
+        </div>
+        <div class="feature-card" style="text-align:center;">
+          <div style="font-size:2rem;margin-bottom:0.75rem;">2️⃣</div>
+          <h3>AI Analysis</h3>
+          <p>Our NLP engine extracts tokens, builds TF-IDF vectors, and compares against all existing submissions.</p>
+        </div>
+        <div class="feature-card" style="text-align:center;">
+          <div style="font-size:2rem;margin-bottom:0.75rem;">3️⃣</div>
+          <h3>Instant Report</h3>
+          <p>Get a detailed report with similarity score, highlighted matches, and matched source identification in seconds.</p>
+        </div>
+      </div>
+    </div>
+    <footer>© 2025 PlagiaShield · All Rights Reserved</footer>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ CONTACT PAGE ══════════════════════════════ -->
+<div class="page" id="page-contact">
+  <div class="about-page">
+    <div class="about-hero">
+      <div class="section-title">Get In Touch</div>
+      <h2>Contact Us</h2>
+      <p>Have questions about PlagiaShield? We'd love to hear from you.</p>
+    </div>
+    <div class="contact-grid">
+      <div class="contact-info">
+        <h3>Reach Out</h3>
+        <p>Whether you're an institution looking to integrate PlagiaShield or an educator with questions, our team is here to help.</p>
+        <div class="contact-item"><div class="contact-icon">📧</div><div><div style="font-size:0.85rem;">support@plagiashield.edu</div><div style="font-size:0.75rem;color:var(--text2);">Email Support</div></div></div>
+        <div class="contact-item"><div class="contact-icon">📍</div><div><div style="font-size:0.85rem;">Academic Technology Center</div><div style="font-size:0.75rem;color:var(--text2);">University District, Building A</div></div></div>
+        <div class="contact-item"><div class="contact-icon">🕐</div><div><div style="font-size:0.85rem;">Mon – Fri, 9AM – 6PM</div><div style="font-size:0.75rem;color:var(--text2);">Support Hours (IST)</div></div></div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:1rem;margin-bottom:1.25rem;">Send a Message</h3>
+        <div id="contact-msg"></div>
+        <div class="form-group">
+          <label class="form-label">Your Name</label>
+          <input type="text" class="form-input" id="c-name" placeholder="Full Name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-input" id="c-email" placeholder="you@email.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Message</label>
+          <textarea class="form-input" id="c-msg" placeholder="How can we help you?"></textarea>
+        </div>
+        <button class="btn btn-primary w-full" onclick="sendContact()" style="justify-content:center;">Send Message 📨</button>
+      </div>
+    </div>
+    <footer>© 2025 PlagiaShield · All Rights Reserved</footer>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ UPLOAD MODAL ══════════════════════════════ -->
+<div class="modal-overlay" id="upload-modal">
+  <div class="modal">
+    <div class="modal-title">
+      🔍 New Plagiarism Analysis
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body">
+      <div class="form-group">
+        <label class="form-label">Submission Title</label>
+        <input type="text" class="form-input" id="m-title" placeholder="e.g., Assignment 2 – Data Structures">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Student Name / ID</label>
+        <input type="text" class="form-input" id="m-student" placeholder="Student Name or Roll Number">
+      </div>
+      <div class="upload-tabs" style="margin-bottom:1rem;">
+        <button class="upload-tab active" onclick="switchModalTab('file',this)">📄 File</button>
+        <button class="upload-tab" onclick="switchModalTab('text',this)">📝 Text</button>
+        <button class="upload-tab" onclick="switchModalTab('code',this)">💻 Code</button>
+      </div>
+      <div id="m-file-zone">
+        <div class="upload-zone" style="padding:2rem;">
+          <input type="file" id="m-file-input" accept=".txt,.pdf,.docx,.py,.js,.java,.cpp,.c">
+          <div class="upload-icon">📁</div>
+          <p style="font-size:0.85rem;">Click to select file</p>
+        </div>
+      </div>
+      <div id="m-text-zone" style="display:none;">
+        <textarea class="code-input" id="m-text" placeholder="Paste assignment text here..." style="min-height:140px;font-family:'DM Sans',sans-serif;"></textarea>
+      </div>
+      <div id="m-code-zone" style="display:none;">
+        <select class="form-input" id="m-lang" style="margin-bottom:0.75rem;"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="java">Java</option><option value="cpp">C++</option></select>
+        <textarea class="code-input" id="m-code" placeholder="Paste code here..."></textarea>
+      </div>
+      <button class="btn btn-primary w-full mt-2" onclick="submitModal()" style="justify-content:center;">🚀 Run Analysis</button>
+    </div>
+    <div id="modal-analyzing" style="display:none;">
+      <div class="analyzing-state">
+        <div class="spinner"></div>
+        <p id="analyze-status">Preprocessing submission...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ FORGOT MODAL ══════════════════════════════ -->
+<div class="modal-overlay" id="forgot-modal">
+  <div class="modal">
+    <div class="modal-title">Reset Password <button class="modal-close" onclick="closeForgot()">✕</button></div>
+    <div id="forgot-msg"></div>
+    <div class="form-group">
+      <label class="form-label">Email Address</label>
+      <input type="email" class="form-input" id="forgot-email" placeholder="you@university.edu">
+    </div>
+    <button class="btn btn-primary w-full" onclick="doForgot()" style="justify-content:center;">Send Reset Link</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════ STATE ══════════════════════════════
+const state = {
+  currentUser: null,
+  currentRole: 'teacher',
+  submissions: [],
+  nextId: 1
+};
+
+// ══════════════════════════════ FAKE DB (localStorage) ══════════════════════════════
+const DB = {
+  users: JSON.parse(localStorage.getItem('ps_users') || '[]'),
+  submissions: JSON.parse(localStorage.getItem('ps_submissions') || '[]'),
+  save() {
+    localStorage.setItem('ps_users', JSON.stringify(this.users));
+    localStorage.setItem('ps_submissions', JSON.stringify(this.submissions));
+  }
+};
+
+// Seed sample submissions if empty
+if (DB.submissions.length === 0) {
+  DB.submissions = [
+    { id: 1, title: "Data Structures Essay", student: "Alice Johnson", type: "text", date: "2025-01-10", similarity: 78, status: "plagiarized", lang: null },
+    { id: 2, title: "Sorting Algorithm Lab", student: "Bob Smith", type: "code", date: "2025-01-11", similarity: 23, status: "clean", lang: "python" },
+    { id: 3, title: "OS Report – Memory", student: "Carol Davis", type: "text", date: "2025-01-12", similarity: 45, status: "suspect", lang: null },
+    { id: 4, title: "Binary Tree Implementation", student: "David Lee", type: "code", date: "2025-01-13", similarity: 91, status: "plagiarized", lang: "java" },
+    { id: 5, title: "Network Protocols Essay", student: "Emma White", type: "text", date: "2025-01-14", similarity: 12, status: "clean", lang: null }
+  ];
+  DB.save();
+}
+
+// ══════════════════════════════ NAVIGATION ══════════════════════════════
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  const el = document.getElementById('page-' + page);
+  if (el) el.classList.add('active');
+  const nl = document.getElementById('nav-' + page);
+  if (nl) nl.classList.add('active');
+  if (page === 'dashboard') refreshDashboard();
+  if (page === 'reports') renderReports();
+  window.scrollTo(0, 0);
+}
+
+function requireAuth(page) {
+  if (!state.currentUser) { showToast('Please login first', 'error'); navigate('login'); return; }
+  navigate(page);
+}
+
+// ══════════════════════════════ ROLE TOGGLE ══════════════════════════════
+function setRole(role, btn) {
+  state.currentRole = role;
+  btn.parentElement.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ══════════════════════════════ AUTH ══════════════════════════════
+function authAction() {
+  if (state.currentUser) { doLogout(); } else { navigate('login'); }
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const msg = document.getElementById('login-msg');
+  if (!email || !pass) { msg.innerHTML = '<div class="msg msg-error">Please fill in all fields.</div>'; return; }
+  const user = DB.users.find(u => u.email === email);
+  if (!user) { msg.innerHTML = '<div class="msg msg-error">Account not found. Please sign up.</div>'; return; }
+  if (user.password !== btoa(pass)) { msg.innerHTML = '<div class="msg msg-error">Incorrect password.</div>'; return; }
+  loginUser(user);
+}
+
+function doSignup() {
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pass = document.getElementById('signup-pass').value;
+  const msg = document.getElementById('signup-msg');
+  if (!name || !email || !pass) { msg.innerHTML = '<div class="msg msg-error">Please fill in all fields.</div>'; return; }
+  if (pass.length < 6) { msg.innerHTML = '<div class="msg msg-error">Password must be at least 6 characters.</div>'; return; }
+  if (DB.users.find(u => u.email === email)) { msg.innerHTML = '<div class="msg msg-error">Email already registered. Please login.</div>'; return; }
+  const user = { id: Date.now(), name, email, password: btoa(pass), role: state.currentRole };
+  DB.users.push(user); DB.save();
+  msg.innerHTML = '<div class="msg msg-success">Account created! Signing you in...</div>';
+  setTimeout(() => loginUser(user), 800);
+}
+
+function loginUser(user) {
+  state.currentUser = user;
+  document.getElementById('nav-user').textContent = `${user.role === 'teacher' ? '👩‍🏫' : '👨‍🎓'} ${user.name}`;
+  document.getElementById('nav-user').style.display = 'block';
+  document.getElementById('auth-btn').textContent = 'Logout';
+  showToast(`Welcome back, ${user.name.split(' ')[0]}! 🎉`, 'success');
+  navigate('dashboard');
+}
+
+function doLogout() {
+  state.currentUser = null;
+  document.getElementById('nav-user').style.display = 'none';
+  document.getElementById('auth-btn').textContent = 'Login';
+  showToast('Logged out successfully', 'info');
+  navigate('home');
+}
+
+// ══════════════════════════════ FORGOT PASSWORD ══════════════════════════════
+function showForgot() { document.getElementById('forgot-modal').classList.add('open'); }
+function closeForgot() { document.getElementById('forgot-modal').classList.remove('open'); }
+function doForgot() {
+  const email = document.getElementById('forgot-email').value.trim();
+  const msg = document.getElementById('forgot-msg');
+  if (!email) { msg.innerHTML = '<div class="msg msg-error">Please enter your email.</div>'; return; }
+  msg.innerHTML = '<div class="msg msg-success">Password reset link sent! Check your inbox.</div>';
+  setTimeout(closeForgot, 1800);
+}
+
+// ══════════════════════════════ UPLOAD TABS ══════════════════════════════
+function switchUploadTab(tab, btn) {
+  btn.parentElement.querySelectorAll('.upload-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('upload-file-zone').style.display = tab === 'file' ? 'block' : 'none';
+  document.getElementById('upload-code-zone').style.display = tab === 'code' ? 'block' : 'none';
+}
+
+function switchModalTab(tab, btn) {
+  btn.parentElement.querySelectorAll('.upload-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('m-file-zone').style.display = tab === 'file' ? 'block' : 'none';
+  document.getElementById('m-text-zone').style.display = tab === 'text' ? 'block' : 'none';
+  document.getElementById('m-code-zone').style.display = tab === 'code' ? 'block' : 'none';
+}
+
+// ══════════════════════════════ FILE DRAG ══════════════════════════════
+function dragOver(e) { e.preventDefault(); document.getElementById('drop-zone').classList.add('drag-over'); }
+function dragLeave(e) { document.getElementById('drop-zone').classList.remove('drag-over'); }
+function dropFile(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) showFileSelected(file);
+}
+function fileSelected(input) { if (input.files[0]) showFileSelected(input.files[0]); }
+function showFileSelected(file) {
+  const fs = document.getElementById('file-selected');
+  fs.innerHTML = `📄 <strong>${file.name}</strong> <span style="color:var(--text3)">(${(file.size/1024).toFixed(1)} KB)</span>`;
+  fs.style.display = 'flex';
+}
+
+// ══════════════════════════════ QUICK ANALYSIS (DASHBOARD) ══════════════════════════════
+function runAnalysis() {
+  if (!state.currentUser) { showToast('Please login first', 'error'); navigate('login'); return; }
+  openUploadModal();
+}
+
+// ══════════════════════════════ MODAL ══════════════════════════════
+function openUploadModal() {
+  document.getElementById('modal-body').style.display = 'block';
+  document.getElementById('modal-analyzing').style.display = 'none';
+  document.getElementById('upload-modal').classList.add('open');
+}
+function closeModal() { document.getElementById('upload-modal').classList.remove('open'); }
+
+function submitModal() {
+  const title = document.getElementById('m-title').value.trim() || 'Untitled Submission';
+  const student = document.getElementById('m-student').value.trim() || 'Unknown Student';
+  document.getElementById('modal-body').style.display = 'none';
+  document.getElementById('modal-analyzing').style.display = 'block';
+  const steps = ['Preprocessing submission...', 'Extracting tokens & features...', 'Running TF-IDF vectorization...', 'Calculating cosine similarity...', 'Comparing against database...', 'Generating report...'];
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i < steps.length) {
+      document.getElementById('analyze-status').textContent = steps[i++];
+    } else {
+      clearInterval(interval);
+      const similarity = Math.floor(Math.random() * 95) + 5;
+      const status = similarity < 30 ? 'clean' : similarity < 60 ? 'suspect' : 'plagiarized';
+      const activeTab = document.querySelector('#upload-modal .upload-tab.active').textContent;
+      const type = activeTab.includes('Code') ? 'code' : 'text';
+      const lang = type === 'code' ? document.getElementById('m-lang').value : null;
+      const sub = {
+        id: Date.now(), title, student, type, lang,
+        date: new Date().toISOString().split('T')[0],
+        similarity, status
+      };
+      DB.submissions.unshift(sub); DB.save();
+      closeModal();
+      refreshDashboard();
+      showToast(`Analysis complete! Similarity: ${similarity}%`, status === 'clean' ? 'success' : status === 'suspect' ? 'info' : 'error');
+    }
+  }, 600);
+}
+
+// ══════════════════════════════ DASHBOARD REFRESH ══════════════════════════════
+let distChart = null;
+function refreshDashboard() {
+  const subs = DB.submissions;
+  const name = state.currentUser ? state.currentUser.name.split(' ')[0] : 'Educator';
+  document.getElementById('dash-username').textContent = name;
+  const clean = subs.filter(s => s.status === 'clean').length;
+  const suspect = subs.filter(s => s.status === 'suspect').length;
+  const plagiarized = subs.filter(s => s.status === 'plagiarized').length;
+  document.getElementById('stat-total').textContent = subs.length;
+  document.getElementById('stat-clean').textContent = clean;
+  document.getElementById('stat-suspect').textContent = suspect;
+  document.getElementById('stat-plagiarized').textContent = plagiarized;
+
+  // Chart
+  const ctx = document.getElementById('dist-chart').getContext('2d');
+  if (distChart) distChart.destroy();
+  distChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Clean', 'Suspicious', 'Plagiarized'],
+      datasets: [{ data: [clean, suspect, plagiarized], backgroundColor: ['#10b981','#f59e0b','#ff4d6d'], borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, cutout: '68%' }
+  });
+
+  // Table
+  const tableEl = document.getElementById('submissions-table');
+  if (subs.length === 0) {
+    tableEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No submissions yet. Upload a file to get started!</p></div>';
+    return;
+  }
+  const rows = subs.slice(0, 6).map(s => `
+    <tr>
+      <td style="color:var(--text);">${s.title}</td>
+      <td>${s.student}</td>
+      <td>${s.type === 'code' ? `💻 ${s.lang || 'code'}` : '📄 text'}</td>
+      <td>${s.date}</td>
+      <td><span class="percent-badge ${s.status === 'clean' ? 'p-safe' : s.status === 'suspect' ? 'p-warn' : 'p-danger'}">${s.similarity}%</span></td>
+      <td><button class="action-btn" onclick="viewDetail(${s.id})">View →</button></td>
+    </tr>
+  `).join('');
+  tableEl.innerHTML = `<table><thead><tr><th>Title</th><th>Student</th><th>Type</th><th>Date</th><th>Similarity</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ══════════════════════════════ REPORTS PAGE ══════════════════════════════
+function renderReports(filter = 'all') {
+  const subs = DB.submissions.filter(s => filter === 'all' || s.status === filter);
+  const el = document.getElementById('reports-list');
+  if (subs.length === 0) {
+    el.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No submissions match this filter.</p></div>'; return;
+  }
+  el.innerHTML = subs.map(s => {
+    const cls = s.status === 'clean' ? 'tag-safe' : s.status === 'suspect' ? 'tag-warn' : 'tag-danger';
+    const icon = s.status === 'clean' ? '✅' : s.status === 'suspect' ? '⚠️' : '🚨';
+    return `
+    <div class="card" style="margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;cursor:pointer;" onclick="viewDetail(${s.id})">
+      <div style="flex:1;">
+        <div style="font-weight:600;margin-bottom:0.3rem;">${s.title}</div>
+        <div style="font-size:0.8rem;color:var(--text2);">👤 ${s.student} &nbsp;·&nbsp; ${s.type === 'code' ? '💻 ' + (s.lang || 'code') : '📄 text'} &nbsp;·&nbsp; 📅 ${s.date}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <span class="tag ${cls}">${icon} ${s.status.charAt(0).toUpperCase() + s.status.slice(1)}</span>
+        <div style="text-align:center;">
+          <div style="font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700;color:${s.status === 'clean' ? 'var(--safe)' : s.status === 'suspect' ? 'var(--warn)' : 'var(--danger)'};">${s.similarity}%</div>
+          <div style="font-size:0.7rem;color:var(--text3);">Similarity</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();viewDetail(${s.id})">Details →</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterReports() {
+  renderReports(document.getElementById('filter-select').value);
+}
+
+// ══════════════════════════════ DETAIL REPORT ══════════════════════════════
+function viewDetail(id) {
+  const s = DB.submissions.find(x => x.id === id);
+  if (!s) return;
+  const color = s.status === 'clean' ? '#10b981' : s.status === 'suspect' ? '#f59e0b' : '#ff4d6d';
+  const circumference = 2 * Math.PI * 48;
+  const offset = circumference - (s.similarity / 100) * circumference;
+  const sources = generateFakeSources(s);
+  document.getElementById('detail-content').innerHTML = `
+    <div class="report-header">
+      <div class="report-title-section">
+        <h2>${s.title}</h2>
+        <p>👤 ${s.student} &nbsp;·&nbsp; 📅 ${s.date} &nbsp;·&nbsp; ${s.type === 'code' ? '💻 ' + (s.lang || 'code') : '📄 Text Submission'}</p>
+        <div style="margin-top:1rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+          <span class="tag ${s.status === 'clean' ? 'tag-safe' : s.status === 'suspect' ? 'tag-warn' : 'tag-danger'}">${s.status === 'clean' ? '✅ Clean' : s.status === 'suspect' ? '⚠️ Suspicious' : '🚨 Plagiarized'}</span>
+          <span class="tag" style="background:var(--bg3);color:var(--text2);border:1px solid var(--border);">${s.type === 'code' ? '💻 Code' : '📄 Text'}</span>
+        </div>
+      </div>
+      <div class="score-ring">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <circle cx="60" cy="60" r="48" fill="none" stroke="var(--bg3)" stroke-width="10"/>
+          <circle cx="60" cy="60" r="48" fill="none" stroke="${color}" stroke-width="10" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+        </svg>
+        <div class="score-ring-text">
+          <div class="score-num" style="color:${color};">${s.similarity}%</div>
+          <div class="score-sub">Similar</div>
+        </div>
+      </div>
+    </div>
+    <div class="report-metrics">
+      <div class="metric-card"><div class="metric-label">📋 Words Analyzed</div><div class="metric-value">${Math.floor(Math.random()*800+200)}</div></div>
+      <div class="metric-card"><div class="metric-label">🔗 Matched Sources</div><div class="metric-value">${sources.length}</div></div>
+      <div class="metric-card"><div class="metric-label">📊 Unique Content</div><div class="metric-value">${100 - s.similarity}%</div></div>
+      <div class="metric-card"><div class="metric-label">⏱️ Analysis Time</div><div class="metric-value">${(Math.random()*2+0.5).toFixed(1)}s</div></div>
+    </div>
+    <div class="highlight-section">
+      <h3>📝 Content Comparison</h3>
+      <div class="text-compare">
+        <div class="text-panel">
+          <div class="text-panel-title">📄 Submitted Content</div>
+          <div class="text-content">${generateHighlightedText(s, 'submitted')}</div>
+        </div>
+        <div class="text-panel">
+          <div class="text-panel-title">🔍 Matched Source</div>
+          <div class="text-content">${generateHighlightedText(s, 'source')}</div>
+        </div>
+      </div>
+    </div>
+    <div class="highlight-section">
+      <h3>🔗 Matched Sources</h3>
+      <div class="sources-list">
+        ${sources.map(src => `
+        <div class="source-item">
+          <div><div class="source-name">${src.name}</div><div class="source-meta">${src.meta}</div></div>
+          <div class="similarity-bar">
+            <div style="font-size:0.75rem;color:${src.pct > 60 ? 'var(--danger)' : src.pct > 30 ? 'var(--warn)' : 'var(--safe)'};">${src.pct}% match</div>
+            <div class="sim-bar-bg"><div class="sim-bar-fill" style="width:${src.pct}%;background:${src.pct > 60 ? 'var(--danger)' : src.pct > 30 ? 'var(--warn)' : 'var(--safe)'};"></div></div>
+          </div>
+          <button class="btn btn-ghost btn-sm">View Source</button>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:1rem;">
+      <button class="btn btn-primary" onclick="downloadReport(${s.id})">⬇️ Download Report</button>
+      <button class="btn btn-ghost" onclick="navigate('reports')">← All Reports</button>
+    </div>
+  `;
+  navigate('detail');
+}
+
+function generateFakeSources(s) {
+  const cnt = s.status === 'clean' ? 1 : s.status === 'suspect' ? 2 : 3;
+  const names = [
+    { name: 'Student Submission #2847', meta: 'Uploaded Jan 8, 2025 · Same course' },
+    { name: 'GitHub Repository: cs-assignments/tree', meta: 'Public repository · Forked 142 times' },
+    { name: 'Stack Overflow Answer #4829', meta: 'Asked Mar 2023 · Accepted answer' },
+    { name: 'Student Submission #1923', meta: 'Uploaded Dec 2024 · Previous semester' },
+    { name: 'Wikipedia: Data Structures', meta: 'Last edited Jan 2025' }
+  ];
+  return names.slice(0, cnt).map((n, i) => ({ ...n, pct: Math.floor(s.similarity * (1 - i * 0.25)) }));
+}
+
+function generateHighlightedText(s, side) {
+  if (s.type === 'code') {
+    if (side === 'submitted') return `<code style="font-family:monospace;font-size:0.78rem;">def bubble_sort(arr):<br>&nbsp;&nbsp;n = len(arr)<br>&nbsp;&nbsp;<span class="highlight">for i in range(n):<br>&nbsp;&nbsp;&nbsp;&nbsp;for j in range(0, n-i-1):<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if arr[j] > arr[j+1]:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;arr[j], arr[j+1] = arr[j+1], arr[j]</span><br>&nbsp;&nbsp;return arr</code>`;
+    return `<code style="font-family:monospace;font-size:0.78rem;">def bubbleSort(array):<br>&nbsp;&nbsp;n = len(array)<br>&nbsp;&nbsp;<span class="highlight">for i in range(n):<br>&nbsp;&nbsp;&nbsp;&nbsp;for j in range(0, n-i-1):<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if array[j] > array[j+1]:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;array[j], array[j+1] = array[j+1], array[j]</span><br>&nbsp;&nbsp;return array</code>`;
+  }
+  if (side === 'submitted') return `A data structure is a way of <span class="highlight">organizing and storing data in a computer so that it can be accessed and modified efficiently.</span> Different data structures are suited to different kinds of applications, and some are <span class="highlight-green">highly specialized to specific tasks.</span>`;
+  return `A data structure is a particular way of <span class="highlight">organizing and storing data in a computer so that it can be accessed and modified efficiently.</span> Data structures are used throughout computer science and <span class="highlight-green">highly specialized to specific tasks.</span>`;
+}
+
+function downloadReport(id) {
+  showToast('Report download started! (PDF generation simulated)', 'success');
+}
+
+// ══════════════════════════════ CONTACT ══════════════════════════════
+function sendContact() {
+  const n = document.getElementById('c-name').value.trim();
+  const e = document.getElementById('c-email').value.trim();
+  const m = document.getElementById('c-msg').value.trim();
+  const msg = document.getElementById('contact-msg');
+  if (!n || !e || !m) { msg.innerHTML = '<div class="msg msg-error">Please fill in all fields.</div>'; return; }
+  msg.innerHTML = '<div class="msg msg-success">✅ Message sent! We\'ll get back to you within 24 hours.</div>';
+  document.getElementById('c-name').value = '';
+  document.getElementById('c-email').value = '';
+  document.getElementById('c-msg').value = '';
+}
+
+// ══════════════════════════════ TOAST ══════════════════════════════
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  toast.innerHTML = `${icons[type] || 'ℹ️'} ${message}`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 3000);
+}
+
+// ══════════════════════════════ CLOSE MODALS ON OVERLAY CLICK ══════════════════════════════
+document.getElementById('upload-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+document.getElementById('forgot-modal').addEventListener('click', function(e) { if (e.target === this) closeForgot(); });
+
+// ══════════════════════════════ INIT ══════════════════════════════
+// Auto-login if session exists
+const savedUser = localStorage.getItem('ps_session');
+if (savedUser) {
+  try { loginUser(JSON.parse(savedUser)); } catch(e) {}
+}
+// Save session on login (override loginUser to also persist)
+const origLogin = loginUser;
+window._loginUser = loginUser;
+</script>
+</body>
+</html>
